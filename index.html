@@ -338,6 +338,35 @@ nav .curseg button:hover { background: rgba(255, 255, 255, .6); color: var(--ink
 nav .curseg button.on { background: #fff; color: var(--brand-dark); box-shadow: 0 1px 4px rgba(10, 40, 44, .18); }
 @media (max-width: 600px) { .curseg { margin-left: 2px; } nav .curseg button { padding: 5px 8px; font-size: .72rem; } nav a[href="#/"] { display: none; } }
 @media (max-width: 480px) { .site-header .brand span { display: none; } }
+
+/* ---------- fechas y horas ---------- */
+.field.pk .pk-btn { border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 14px; background: #fff; min-height: 52px; }
+.field.pk .pk-btn:hover { border-color: var(--brand); } .field.pk.bad .pk-btn { border-color: var(--bad, #c0392b); box-shadow: 0 0 0 3px rgba(192, 57, 43, .15); }
+.field.pk { position: relative; } .field.pk > label { display: block; margin-bottom: 6px; }
+.pk-txt b.phd { font-weight: 500; color: var(--muted); }
+.pk-date .pk-pop, .pk-time .pk-pop { width: min(360px, 92vw); }
+.pk-body { padding: 10px 14px 14px; max-height: 70vh; overflow: auto; }
+.dp-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.dp-chips button { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font: 600 .82rem var(--sans); cursor: pointer; color: var(--brand-dark); }
+.dp-chips button:hover { background: var(--brand-soft); border-color: var(--brand); }
+.dp-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 8px; } .dp-head b { text-transform: capitalize; font: 600 1.05rem var(--serif); }
+.dp-nav { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--brand-soft); color: var(--brand-dark); font-size: 1.2rem; cursor: pointer; } .dp-nav:disabled { opacity: .3; cursor: default; }
+.dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.dp-grid i { font-style: normal; font-size: .72rem; font-weight: 700; color: var(--muted); padding: 6px 0; }
+.dp-d { aspect-ratio: 1; border: 0; background: none; border-radius: 50%; font: 500 .95rem var(--sans); cursor: pointer; color: var(--ink); }
+.dp-d:hover:not(:disabled) { background: var(--brand-soft); } .dp-d:disabled { color: #c3cdcc; cursor: default; }
+.dp-d.today { box-shadow: inset 0 0 0 1.5px var(--line); } .dp-d.range { background: var(--brand-soft); border-radius: 0; } .dp-d.from { background: var(--brand-soft); font-weight: 700; }
+.dp-d.sel { background: var(--brand); color: #fff; font-weight: 700; }
+.dp-note { margin: 10px 0 0; font-size: .82rem; color: var(--muted); text-align: center; }
+.tp-g { margin-bottom: 10px; } .tp-g > span { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 5px; }
+.tp-h { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; } .tp-m { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.tp-h button, .tp-m button { border: 1.5px solid var(--line-soft); background: #fff; border-radius: 10px; padding: 9px 0; font: 600 .92rem var(--sans); cursor: pointer; color: var(--ink); }
+.tp-h button:hover, .tp-m button:hover:not(:disabled) { background: var(--brand-soft); border-color: var(--brand); } .tp-m button:disabled { opacity: .4; cursor: default; }
+.tp-h button.sel, .tp-m button.sel { background: var(--brand); color: #fff; border-color: var(--brand); }
+.tp-sum { text-align: center; padding-top: 8px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: .9rem; } .tp-sum b { color: var(--ink); font-size: 1.05rem; }
+.tsearch .r2 .tf.pk-date { min-width: 0; } .pk-date .pk-txt b { font-size: .98rem; }
+.tsearch .tf.pk-date[data-dp=rdate] .pk-pop { left: 0; }
+@media (max-width: 860px) { .pk-date .pk-pop, .pk-time .pk-pop { width: auto; } .pk-body { max-height: none; flex: 1; padding-bottom: 22px; } }
 </style>
 </head>
 <body>
@@ -434,7 +463,10 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const mxn = (cents) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }).format(cents / 100);
 const fmtDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const fmtTime = (iso) => new Date(iso).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
-const today = () => new Date().toISOString().slice(0, 10);
+const pad2 = (n) => String(n).padStart(2, '0');
+const isoOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const today = () => isoOf(new Date());
+const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d); };
 
 let cfg, me = null, pollTimer = null;
 
@@ -596,9 +628,9 @@ function pkRender(box, q = '') {
 }
 function pkClose() { $$('.pk.open').forEach((b) => { b.classList.remove('open'); b.querySelector('.pk-pop').hidden = true; b.querySelector('.pk-btn').setAttribute('aria-expanded', 'false'); }); document.body.classList.remove('pk-lock'); }
 function bindPickers(root) {
-  $$('.pk', root).forEach((box) => {
+  $$('.pk[data-pk]', root).forEach((box) => {
     const btn = box.querySelector('.pk-btn'), pop = box.querySelector('.pk-pop'), inp = box.querySelector('.pk-search input');
-    const open = () => { pkClose(); pkRender(box); inp.value = ''; pop.hidden = false; box.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); if (matchMedia('(max-width:860px)').matches) document.body.classList.add('pk-lock'); setTimeout(() => inp.focus({ preventScroll: true }), 30); };
+    const open = () => { pkClose(); pkRender(box); inp.value = ''; pop.hidden = false; box.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); if (matchMedia('(max-width:860px)').matches) document.body.classList.add('pk-lock'); else setTimeout(() => pop.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 40); setTimeout(() => inp.focus({ preventScroll: true }), 30); };
     btn.onclick = () => (box.classList.contains('open') ? pkClose() : open());
     box.querySelector('.pk-x').onclick = pkClose;
     inp.oninput = () => pkRender(box, inp.value);
@@ -606,7 +638,93 @@ function bindPickers(root) {
     box.querySelector('.pk-list').onclick = (e) => { const it = e.target.closest('.pk-it'); if (!it) return; pkSet(box, it.dataset.id); pkClose(); btn.focus(); };
   });
 }
-if (!window.__pkBound) { window.__pkBound = true; document.addEventListener('click', (e) => { if (!e.target.closest('.pk')) pkClose(); }); }
+
+// ---------- fechas y horas ----------
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const fmtPickDate = (v) => new Date(v + 'T12:00:00').toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '');
+const fmtPickTime = (v) => { const [h, m] = v.split(':').map(Number); return `${h % 12 || 12}:${pad2(m)} ${h < 12 ? 'a. m.' : 'p. m.'}`; };
+function pickBtn(kind, v, ph) {
+  return `<span class="pk-ic">${icon(kind === 'date' ? 'calendar' : 'clock', 20)}</span><span class="pk-txt">${v ? `<b>${esc(kind === 'date' ? fmtPickDate(v) : fmtPickTime(v))}</b>${kind === 'time' ? `<small>${esc(v)} h</small>` : ''}` : `<b class="phd">${ph}</b>`}</span>`;
+}
+function pickField(kind, label, name, value, opt = {}) {
+  return `<div class="${opt.plain ? 'field' : 'tf'} pk pk-${kind}" data-${kind === 'date' ? 'dp' : 'tp'}="${name}" ${opt.rel ? `data-rel="${opt.rel}"` : ''} data-ph="${esc(opt.ph || '')}" ${opt.hint ? `data-hint="${esc(opt.hint)}"` : ''}>
+    <label>${label}</label>
+    <button type="button" class="pk-btn" aria-haspopup="dialog" aria-expanded="false">${pickBtn(kind, value, esc(opt.ph || (kind === 'date' ? 'Elige una fecha' : 'Elige la hora')))}</button>
+    <input type="hidden" name="${name}" value="${esc(value || '')}">
+    <div class="pk-pop ${kind}-pop" hidden role="dialog" aria-label="${label}"><div class="pk-top"><span>${label}</span><button type="button" class="pk-x" aria-label="Cerrar">✕</button></div><div class="pk-body"></div></div></div>`;
+}
+const dateField = (label, name, value, opt) => pickField('date', label, name, value, opt);
+const timeField = (label, name, value, opt) => pickField('time', label, name, value, opt);
+function pkValue(box, v, fire = true) {
+  const inp = box.querySelector('input[type=hidden]'); inp.value = v;
+  const kind = box.classList.contains('pk-date') ? 'date' : 'time';
+  box.querySelector('.pk-btn').innerHTML = pickBtn(kind, v, esc(box.dataset.ph || (kind === 'date' ? 'Elige una fecha' : 'Elige la hora')));
+  box.classList.remove('bad');
+  if (fire) inp.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function dpRender(box, st) {
+  const form = box.closest('form'), val = box.querySelector('input[type=hidden]').value;
+  const relV = box.dataset.rel && form ? form.elements[box.dataset.rel]?.value : '';
+  const min = relV && relV > today() ? relV : today();
+  const y = st.y, m = st.m, first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+  const t = today();
+  const cells = Array(lead).fill('<span></span>').concat(Array.from({ length: days }, (_, i) => {
+    const iso = `${y}-${pad2(m + 1)}-${pad2(i + 1)}`, dis = iso < min;
+    const cls = ['dp-d', iso === val ? 'sel' : '', iso === t ? 'today' : '', relV && iso === relV ? 'from' : '', relV && val && iso > relV && iso < val ? 'range' : ''].join(' ');
+    return `<button type="button" class="${cls}" data-d="${iso}" ${dis ? 'disabled' : ''} aria-label="${esc(fmtDate(iso))}" ${iso === val ? 'aria-pressed="true"' : ''}>${i + 1}</button>`;
+  }));
+  const base = relV && relV >= today() ? relV : today();
+  const chips = relV ? [[0, 'Mismo día'], [3, '+3 días'], [7, '+1 semana']] : [[1, 'Mañana'], [7, 'En 1 semana'], [14, 'En 2 semanas']];
+  box.querySelector('.pk-body').innerHTML = `
+    <div class="dp-chips">${chips.map(([n, l]) => `<button type="button" data-q="${addDays(base, n)}">${l}</button>`).join('')}</div>
+    <div class="dp-head"><button type="button" class="dp-nav" data-n="-1" aria-label="Mes anterior" ${y === new Date().getFullYear() && m === new Date().getMonth() ? 'disabled' : ''}>‹</button><b>${MESES[m]} ${y}</b><button type="button" class="dp-nav" data-n="1" aria-label="Mes siguiente">›</button></div>
+    <div class="dp-grid">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => `<i>${d}</i>`).join('')}${cells.join('')}</div>
+    ${relV ? `<p class="dp-note">Ida: ${esc(fmtPickDate(relV))}</p>` : ''}`;
+}
+function tpRender(box, hh, mm) {
+  const per = [['Madrugada', 0, 5], ['Mañana', 6, 11], ['Tarde', 12, 18], ['Noche', 19, 23]];
+  box.querySelector('.pk-body').innerHTML = `
+    ${box.dataset.hint ? `<p class="dp-note" style="margin:0 0 8px">${esc(box.dataset.hint)}</p>` : ''}
+    ${per.map(([n, a, b]) => `<div class="tp-g"><span>${n}</span><div class="tp-h">${Array.from({ length: b - a + 1 }, (_, i) => a + i).map((h) => `<button type="button" data-h="${h}" class="${h === hh ? 'sel' : ''}">${pad2(h)}</button>`).join('')}</div></div>`).join('')}
+    <div class="tp-g"><span>Minutos</span><div class="tp-m">${[0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((m) => `<button type="button" data-m="${m}" class="${m === mm && hh !== null ? 'sel' : ''}" ${hh === null ? 'disabled' : ''}>:${pad2(m)}</button>`).join('')}</div></div>
+    <div class="tp-sum">${hh === null ? 'Elige primero la hora' : `<b>${fmtPickTime(pad2(hh) + ':' + pad2(mm))}</b> · ${pad2(hh)}:${pad2(mm)} h`}</div>`;
+}
+function bindDateTime(root) {
+  $$('.pk-date', root).forEach((box) => {
+    const btn = box.querySelector('.pk-btn'), pop = box.querySelector('.pk-pop'), st = { y: 0, m: 0 };
+    box.openPicker = () => {
+      pkClose(); const form = box.closest('form'), v = box.querySelector('input[type=hidden]').value, rel = box.dataset.rel && form ? form.elements[box.dataset.rel]?.value : '';
+      const d = new Date((v || rel || today()) + 'T12:00:00'); st.y = d.getFullYear(); st.m = d.getMonth();
+      dpRender(box, st); pop.hidden = false; box.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+      if (matchMedia('(max-width:860px)').matches) document.body.classList.add('pk-lock'); else setTimeout(() => pop.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 40);
+    };
+    btn.onclick = () => (box.classList.contains('open') ? pkClose() : box.openPicker());
+    box.querySelector('.pk-x').onclick = pkClose;
+    pop.onclick = (e) => {
+      const n = e.target.closest('[data-n]'), d = e.target.closest('[data-d],[data-q]');
+      if (n) { st.m += Number(n.dataset.n); if (st.m < 0) { st.m = 11; st.y--; } if (st.m > 11) { st.m = 0; st.y++; } dpRender(box, st); }
+      if (d) { pkValue(box, d.dataset.d || d.dataset.q); pkClose(); }
+    };
+  });
+  $$('.pk-time', root).forEach((box) => {
+    const btn = box.querySelector('.pk-btn'), pop = box.querySelector('.pk-pop'), inp = box.querySelector('input[type=hidden]');
+    let hh = null, mm = 0;
+    box.openPicker = () => {
+      pkClose(); const [h, m] = inp.value ? inp.value.split(':').map(Number) : [null, 0]; hh = h; mm = m || 0;
+      tpRender(box, hh, mm); pop.hidden = false; box.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+      if (matchMedia('(max-width:860px)').matches) document.body.classList.add('pk-lock'); else setTimeout(() => pop.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 40);
+      setTimeout(() => box.querySelector('.tp-h .sel')?.scrollIntoView({ block: 'nearest' }), 20);
+    };
+    btn.onclick = () => (box.classList.contains('open') ? pkClose() : box.openPicker());
+    box.querySelector('.pk-x').onclick = pkClose;
+    pop.onclick = (e) => {
+      const h = e.target.closest('[data-h]'), m = e.target.closest('[data-m]');
+      if (h) { hh = Number(h.dataset.h); pkValue(box, `${pad2(hh)}:${pad2(mm)}`); tpRender(box, hh, mm); }
+      if (m) { mm = Number(m.dataset.m); pkValue(box, `${pad2(hh)}:${pad2(mm)}`); pkClose(); }
+    };
+  });
+}
+if (!window.__pkBound) { window.__pkBound = true; document.addEventListener('click', (e) => { if (!e.composedPath().some((n) => n.classList && n.classList.contains('pk'))) pkClose(); }); }
 
 // ---------- lugares, vehículos y formatos ----------
 const place = (id) => cfg.places.find((p) => p.id === id) || { id, name: id, short: id, type: 'zone', scene: 'beach', hue: 190, seed: 1 };
@@ -676,23 +794,30 @@ function transferForm(v = {}) {
       ${placeField('Destino', 'to', v.to || 'playa')}
     </div>
     <div class="r2">
-      <div class="tf"><label for="tf-date">Fecha de ida</label><input id="tf-date" type="date" name="date" min="${today()}" value="${esc(v.date || '')}" required></div>
+      ${dateField('Fecha de ida', 'date', v.date || '', { ph: 'Elige la fecha' })}
       <div class="tf"><label for="tf-pax">Pasajeros</label><select id="tf-pax" name="pax">${Array.from({ length: 14 }, (_, i) => `<option value="${i + 1}" ${String(i + 1) === String(v.pax || 2) ? 'selected' : ''}>${i + 1} ${i ? 'pasajeros' : 'pasajero'}</option>`).join('')}</select></div>
       <label class="rtline"><input type="checkbox" id="tf-rt" ${rt ? 'checked' : ''}> Viaje redondo</label>
       <button class="btn sun lg">${icon('search', 20)} Buscar</button>
     </div>
-    <div class="r3" id="tf-rbox" ${rt ? '' : 'hidden'}><div class="tf"><label for="tf-rdate">Fecha de regreso</label><input id="tf-rdate" type="date" name="rdate" min="${today()}" value="${esc(v.rdate || '')}" ${rt ? 'required' : ''}></div></div>
+    <div class="r3" id="tf-rbox" ${rt ? '' : 'hidden'}>${dateField('Fecha de regreso', 'rdate', v.rdate || '', { rel: 'date', ph: 'Elige la fecha de regreso' })}</div>
   </form>`;
 }
 function bindTransferForm() {
   const f = $('#tf'), rt = $('#tf-rt');
   bindPickers(f);
   $('#tf-swap').onclick = () => { const a = f.from.value, b = f.to.value; pkSet($('[data-pk=from]', f), b); pkSet($('[data-pk=to]', f), a); };
-  rt.onchange = () => { $('#tf-rbox').hidden = !rt.checked; f.rdate.required = rt.checked; if (rt.checked && !f.rdate.value && f.date.value) f.rdate.value = f.date.value; };
-  f.date.onchange = () => { f.rdate.min = f.date.value || today(); if (f.rdate.value && f.rdate.value < f.date.value) f.rdate.value = f.date.value; };
+  bindDateTime(f);
+  const dBox = $('[data-dp=date]', f), rBox = $('[data-dp=rdate]', f);
+  rt.onchange = () => { $('#tf-rbox').hidden = !rt.checked; if (rt.checked) { if (f.rdate.value && f.rdate.value < f.date.value) pkValue(rBox, f.date.value, false); if (f.date.value && !f.rdate.value) rBox.openPicker(); } };
+  f.date.onchange = () => {
+    if (f.rdate.value && f.rdate.value < f.date.value) pkValue(rBox, '', false);
+    if (rt.checked && f.date.value) { pkClose(); setTimeout(() => rBox.openPicker(), 60); }
+  };
   f.onsubmit = (e) => {
     e.preventDefault();
     if (f.from.value === f.to.value) return toast('Elige un origen y un destino distintos');
+    if (!f.date.value) { toast('Elige la fecha de ida'); return dBox.openPicker(); }
+    if (rt.checked && !f.rdate.value) { toast('Elige la fecha de regreso'); return rBox.openPicker(); }
     const p = new URLSearchParams({ from: f.from.value, to: f.to.value, date: f.date.value, pax: f.pax.value });
     if (rt.checked) { p.set('rt', '1'); p.set('rdate', f.rdate.value); }
     vh.value = '#/traslados?' + p;
@@ -782,12 +907,12 @@ async function pageCheckout(routeId, params) {
       <form id="ck">
         <div class="card"><h3><span class="n">1</span>Detalles del viaje</h3>
           <div class="row">
-            <div class="field"><label for="k1">${fa ? 'Hora de llegada de tu vuelo' : ta ? 'Hora a la que te recogemos' : 'Hora de recogida'}</label><input id="k1" name="time" type="time" required value="${esc(params.get('time') || '')}"></div>
+            ${timeField(`${fa ? 'Hora de llegada de tu vuelo' : ta ? 'Hora a la que te recogemos' : 'Hora de recogida'}`, 'time', params.get('time') || '', { plain: true, ph: 'Elige la hora' })}
             ${fa || ta ? `<div class="field"><label for="k2">${fa ? 'Número de vuelo de llegada' : 'Número de vuelo de salida'} <span class="meta">(opcional)</span></label><input id="k2" name="flight" maxlength="20" placeholder="Ej. AM 123" autocomplete="off"></div>` : '<div></div>'}
           </div>
           ${fa ? '' : `<div class="field"><label for="k3">${ta ? 'Hotel o dirección de recogida' : 'Dirección u hotel de recogida'}</label><input id="k3" name="pickup" required maxlength="200" placeholder="Nombre del hotel, calle o referencia"></div>`}
           ${ta ? '' : `<div class="field"><label for="k4">Hotel o dirección de destino</label><input id="k4" name="dropoff" required maxlength="200" placeholder="Nombre del hotel, calle o referencia"></div>`}
-          ${rt ? `<div class="field"><label for="k5">Hora de recogida del regreso (${esc(fmtShort(rdate))})</label><input id="k5" name="rtime" type="time" required></div>` : ''}
+          ${rt ? `${timeField(`Hora de recogida del regreso (${esc(fmtShort(rdate))})`, 'rtime', '', { plain: true, ph: 'Elige la hora' })}` : ''}
           <p class="meta" style="margin:0">Estos datos se los pasamos al operador para coordinar la recogida.</p>
         </div>
         <div class="card"><h3><span class="n">2</span>¿A nombre de quién?</h3>
@@ -829,8 +954,11 @@ async function pageCheckout(routeId, params) {
   const f = $('#ck');
   const sync = () => { const m = f.method.value; $('#cardbox').hidden = m !== 'card'; $('#cryptonote').hidden = m !== 'crypto'; };
   f.onchange = sync; sync();
+  bindDateTime(f);
   f.onsubmit = async (e) => {
-    e.preventDefault(); $('#err').innerHTML = ''; $('#go').disabled = true;
+    e.preventDefault(); $('#err').innerHTML = '';
+    const miss = $$('.pk-time', f).find((b) => !b.querySelector('input[type=hidden]').value);
+    if (miss) { miss.classList.add('bad'); miss.scrollIntoView({ block: 'center', behavior: 'smooth' }); $('#err').innerHTML = '<div class="error">Elige la hora de recogida para continuar</div>'; return; } $('#go').disabled = true;
     const v = Object.fromEntries(new FormData(f));
     let code; const email = v.email.trim().toLowerCase();
     try {
